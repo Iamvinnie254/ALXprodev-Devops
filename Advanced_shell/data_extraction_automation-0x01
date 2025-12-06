@@ -1,0 +1,19 @@
+#!/bin/bash
+
+# JSON file from Task 0
+FILE="data.json"
+
+# Extract Pokémon name
+name=$(jq -r '.name' "$FILE" | sed 's/\b\(.\)/\u\1/')  # Capitalize first letter
+
+# Extract height (in meters) and convert from decimeters to meters
+height=$(jq -r '.height' "$FILE" | awk '{printf "%.1f", $1/10}')
+
+# Extract weight (in kg) and convert from hectograms to kg
+weight=$(jq -r '.weight' "$FILE" | awk '{printf "%d", $1/10}')
+
+# Extract type (first type in array) and capitalize first letter
+type=$(jq -r '.types[0].type.name' "$FILE" | sed 's/\b\(.\)/\u\1/')
+
+# Format and display output
+echo "$name is of type $type, weighs ${weight}kg, and is ${height}m tall."

@@ -1,0 +1,46 @@
+#!/bin/bash
+
+# Array of Pokémon names
+pokemon_list=("Bulbasaur" "Ivysaur" "Venusaur" "Charmander" "Charmeleon")
+
+# Directory to save JSON files
+OUTPUT_DIR="pokemon_data"
+
+# Error log file
+ERROR_FILE="errors.txt"
+
+# Create the output directory if it doesn't exist
+mkdir -p "$OUTPUT_DIR"
+
+# Loop through each Pokémon
+for pokemon in "${pokemon_list[@]}"; do
+    pokemon_lower=$(echo "$pokemon" | tr '[:upper:]' '[:lower:]')
+    echo "Fetching data for $pokemon_lower..."
+
+    # Retry mechanism: up to 3 attempts
+    attempt=1
+    max_attempts=3
+    success=0
+
+    while [ $attempt -le $max_attempts ]; do
+        status_code=$(curl -s -w "%{http_code}" -o "$OUTPUT_DIR/$pokemon_lower.json" "https://pokeapi.co/api/v2/pokemon/$pokemon_lower")
+        
+        if [ "$status_code" -eq 200 ]; then
+            echo "Saved data to $OUTPUT_DIR/$pokemon_lower.json ✅"
+            success=1
+            break
+        else
+            echo "Attempt $attempt failed for $pokemon_lower. Status code: $status_code"
+            ((attempt++))
+            sleep 1  # Delay before retry
+        fi
+    done
+
+    # Log error if all attempts fail
+    if [ $success -eq 0 ]; then
+        echo "[$(date)] Failed to fetch data for $pokemon_lower after $max_attempts attempts." >> "$ERROR_FILE"
+    fi
+
+    # Short delay to avoid hitting API rate limits
+    sleep 1
+done
